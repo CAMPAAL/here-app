@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HERE</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#000000" />
+
+  <!-- iOS Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="HERE">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzAwMDAwMCIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iMzA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIgogICAgICAgIGZvbnQtc2l6ZT0iMTcwIgogICAgICAgIGZpbGw9IiNmZmZmZmYiCiAgICAgICAgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiCiAgICAgICAgZm9udC13ZWlnaHQ9IjcwMCI+SEVSRTwvdGV4dD4KPC9zdmc+">
+
+  <style>
+    :root{--fg:#000;--bd:#e8e8e8;--muted:#777;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Arial;background:#fff;color:var(--fg);text-align:center;padding:16px}
+    h1{font-size:40px;margin:8px 0}
+    .hint{font-size:12px;color:#999;line-height:1.35;margin:6px auto 12px;max-width:560px}
+    input{width:100%;max-width:560px;padding:12px;border:1px solid #ddd;border-radius:12px;font-size:16px;margin:8px auto}
+    button{width:100%;max-width:560px;padding:14px 18px;font-size:16px;border-radius:12px;border:none;background:#000;color:#fff;margin:6px auto;cursor:pointer}
+    .secondary{background:#fff;color:#000;border:1px solid #000}
+    .card{border:1px solid var(--bd);border-radius:18px;padding:14px;max-width:560px;margin:10px auto 0;text-align:left}
+    .center{text-align:center}
+    .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:1.6px;font-size:18px;margin:8px 0 2px}
+    .pill{display:inline-block;border:1px solid #eee;border-radius:999px;padding:6px 10px;font-size:12px;background:#fafafa;margin-top:10px}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .posbox{margin-top:12px;border:1px solid #eee;border-radius:14px;padding:12px}
+    a.btn{display:block;text-decoration:none;width:100%}
+
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .linkbtn{font-size:13px;color:#000;text-decoration:underline;cursor:pointer;white-space:nowrap}
+
+    /* Responsive QR grid that never overflows */
+    .qrgrid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+      gap:12px;
+      margin-top:14px;
+    }
+    .qrbox{border:1px solid #eee;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center}
+    .qrtitle{font-size:12px;color:#444;font-weight:900;margin:0 0 10px;text-align:center}
+    .qrframe{
+      position:relative;
+      width:100%;
+      max-width:252px;
+      aspect-ratio:1/1;
+      background:#fff;border:2px solid #111;border-radius:18px;
+      display:flex;align-items:center;justify-content:center;
+      padding:14px; /* quiet zone */
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+    }
+    .qrimg{width:100%;height:100%;max-width:210px;max-height:210px;border-radius:12px;display:block}
+    .qrlogo{
+      position:absolute;left:50%;top:50%;
+      transform:translate(-50%,-50%);
+      width:46px;height:46px;border-radius:12px;
+      background:#fff;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 2px 8px rgba(0,0,0,.16);
+    }
+    .qrlogo img{width:40px;height:40px;border-radius:10px}
+    .qrcap{margin-top:10px;font-size:11px;color:#777;line-height:1.25;text-align:center;min-height:0;max-width:320px}
+    .actions{border:1px solid #eee;border-radius:16px;padding:12px;width:100%}
+    .actions button{max-width:none}
+
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#000;color:#fff;padding:10px 12px;border-radius:999px;font-size:13px;display:none;z-index:99999}
+    .toast.on{display:block}
+  
+body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,Arial;
+      background:#fff;
+      color:var(--fg);
+      text-align:center;
+      padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 14px);
+    }
+    .container{
+      width:100%;
+      max-width:460px;
+      margin:0 auto;
+    }
+    h1{font-size:38px;margin:6px 0 10px}
+    input, button{max-width:460px}
+    .card{max-width:460px}
+
+    /* Mobile-first: always comfortable spacing */
+    .card{padding:14px}
+    .hint{max-width:460px}
+    .topbar{flex-wrap:wrap;justify-content:center}
+    .linkbtn{padding:6px 10px;border:1px solid #ddd;border-radius:999px;text-decoration:none}
+    .posbox{padding:12px}
+
+    /* QR: one column on phones to avoid squeeze */
+    .qrgrid{grid-template-columns: 1fr}
+    @media (min-width: 720px){
+      .container{max-width:900px}
+      input, button, .card{max-width:560px}
+      .qrgrid{grid-template-columns:repeat(auto-fit, minmax(260px, 1fr))}
+    }
+
+    /* QR frame responsive */
+    .qrframe{max-width:260px}
+</style>
+</head>
+<body>
+  <div class="container">
+  <h1>HERE</h1>
+  <div class="hint" id="hint"></div>
+<div style="max-width:460px;margin:0 auto 10px;display:flex;justify-content:flex-end">
+    <select id="langSel" style="padding:10px 12px;border-radius:12px;border:1px solid #ddd;font-size:14px;background:#fff">
+      <option value="en">EN</option>
+      <option value="it">IT</option>
+      <option value="fr">FR</option>
+      <option value="es">ES</option>
+      <option value="de">DE</option>
+      <option value="zh">中文</option>
+    </select>
+  </div>
+
+  <div id="main"></div>
+  <div class="toast" id="toast">Copiato ✅</div>
+
+<script>
+const I18N = {
+  en: {
+    title: "HERE",
+    hint: "Full version: <b>Name</b> + <b>Address</b> + premium QR (with logo) + <b>Share HERE link (PROOF)</b>. Use <b>↩︎ New presence</b> to stamp again even from iPhone Home.",
+    name_placeholder: "Name (optional)",
+    here_now: "HERE now",
+    waiting_card: "<b>Waiting for GPS…</b><div class='hint'>If requested, allow location.</div>",
+    allow_location: "Please allow location access",
+    confirmed: "${L_confirmed}",
+    new_presence: "↩︎ New presence",
+    open_map: "Open map",
+    apple_maps: "Apple Maps",
+    google_maps: "Google Maps",
+    qr_verify: "QR 1 — VERIFY (TEXT)",
+    qr_proof: "QR 2 — HERE LINK (PROOF)",
+    qr_location: "QR 3 — LOCATION",
+    actions: "ACTIONS",
+    share_proof: "Share HERE link (PROOF)",
+    copy_here: "Copy HERE link",
+    copy_text: "Copy verification text",
+    new_presence_btn: "New presence",
+    copied: "Copied ✅",
+    address_na: "Address unavailable",
+    presence_text: "HERE — PRESENCE CONFIRMED"
+  },
+  it: {
+    title: "HERE",
+    hint: "Versione completa: <b>Nome</b> + <b>Indirizzo</b> + QR premium (con logo) + <b>${L_shareProof}</b>. In alto trovi <b>↩︎ ${L_newPresenceBtn}</b> per timbrare di nuovo anche da Home iPhone.",
+    name_placeholder: "Nome (opzionale)",
+    here_now: "HERE",
+    waiting_card: "<b>Attendo GPS…</b><div class='hint'>Se richiesto, consenti la posizione.</div>",
+    allow_location: "Consenti l’accesso alla posizione",
+    confirmed: "${L_confirmed}",
+    new_presence: "↩︎ ${L_newPresenceBtn}",
+    open_map: "${L_openMap}",
+    apple_maps: "Apple Maps",
+    google_maps: "Google Maps",
+    qr_verify: "${L_qrVerify}",
+    qr_proof: "${L_qrProof}",
+    qr_location: "${L_qrLocation}",
+    actions: "${L_actions}",
+    share_proof: "${L_shareProof}",
+    copy_here: "${L_copyHere}",
+    copy_text: "${L_copyText}",
+    new_presence_btn: "${L_newPresenceBtn}",
+    copied: "Copiato ✅",
+    address_na: "Indirizzo non disponibile",
+    presence_text: "HERE — PRESENZA CONFERMATA"
+  },
+  fr: {
+    title: "HERE",
+    hint: "Version complète : <b>Nom</b> + <b>Adresse</b> + QR premium (avec logo) + <b>Partager le lien HERE (PREUVE)</b>. Utilisez <b>↩︎ Nouvelle présence</b> pour recommencer (même depuis l’écran d’accueil iPhone).",
+    name_placeholder: "Nom (optionnel)",
+    here_now: "HERE maintenant",
+    waiting_card: "<b>GPS…</b><div class='hint'>Si demandé, autorisez la localisation.</div>",
+    allow_location: "Autorisez la localisation",
+    confirmed: "✔ Présence confirmée",
+    new_presence: "↩︎ Nouvelle présence",
+    open_map: "Ouvrir la carte",
+    apple_maps: "Apple Plans",
+    google_maps: "Google Maps",
+    qr_verify: "QR 1 — VÉRIFIER (TEXTE)",
+    qr_proof: "QR 2 — LIEN HERE (PREUVE)",
+    qr_location: "QR 3 — POSITION",
+    actions: "ACTIONS",
+    share_proof: "Partager le lien HERE (PREUVE)",
+    copy_here: "Copier le lien HERE",
+    copy_text: "Copier le texte de vérification",
+    new_presence_btn: "Nouvelle présence",
+    copied: "Copié ✅",
+    address_na: "Adresse indisponible",
+    presence_text: "HERE — PRÉSENCE CONFIRMÉE"
+  },
+  es: {
+    title: "HERE",
+    hint: "Versión completa: <b>Nombre</b> + <b>Dirección</b> + QR premium (con logo) + <b>Compartir enlace HERE (PRUEBA)</b>. Usa <b>↩︎ Nueva presencia</b> para registrar de nuevo (también desde la pantalla de inicio de iPhone).",
+    name_placeholder: "Nombre (opcional)",
+    here_now: "HERE ahora",
+    waiting_card: "<b>GPS…</b><div class='hint'>Si se solicita, permite la ubicación.</div>",
+    allow_location: "Permite la ubicación",
+    confirmed: "✔ Presencia confirmada",
+    new_presence: "↩︎ Nueva presencia",
+    open_map: "Abrir mapa",
+    apple_maps: "Apple Maps",
+    google_maps: "Google Maps",
+    qr_verify: "QR 1 — VERIFICAR (TEXTO)",
+    qr_proof: "QR 2 — ENLACE HERE (PRUEBA)",
+    qr_location: "QR 3 — UBICACIÓN",
+    actions: "ACCIONES",
+    share_proof: "Compartir enlace HERE (PRUEBA)",
+    copy_here: "Copiar enlace HERE",
+    copy_text: "Copiar texto de verificación",
+    new_presence_btn: "Nueva presencia",
+    copied: "Copiado ✅",
+    address_na: "Dirección no disponible",
+    presence_text: "HERE — PRESENCIA CONFIRMADA"
+  },
+  de: {
+    title: "HERE",
+    hint: "Vollversion: <b>Name</b> + <b>Adresse</b> + Premium-QR (mit Logo) + <b>HERE-Link teilen (NACHWEIS)</b>. Mit <b>↩︎ Neue Anwesenheit</b> kannst du erneut stempeln (auch vom iPhone Home Screen).",
+    name_placeholder: "Name (optional)",
+    here_now: "HERE jetzt",
+    waiting_card: "<b>GPS…</b><div class='hint'>Falls gefragt, Standort erlauben.</div>",
+    allow_location: "Bitte Standort erlauben",
+    confirmed: "✔ Anwesenheit bestätigt",
+    new_presence: "↩︎ Neue Anwesenheit",
+    open_map: "Karte öffnen",
+    apple_maps: "Apple Karten",
+    google_maps: "Google Maps",
+    qr_verify: "QR 1 — PRÜFEN (TEXT)",
+    qr_proof: "QR 2 — HERE LINK (NACHWEIS)",
+    qr_location: "QR 3 — STANDORT",
+    actions: "AKTIONEN",
+    share_proof: "HERE-Link teilen (NACHWEIS)",
+    copy_here: "HERE-Link kopieren",
+    copy_text: "Prüftext kopieren",
+    new_presence_btn: "Neue Anwesenheit",
+    copied: "Kopiert ✅",
+    address_na: "Adresse nicht verfügbar",
+    presence_text: "HERE — ANWESENHEIT BESTÄTIGT"
+  },
+  zh: {
+    title: "HERE",
+    hint: "完整版：<b>姓名</b> + <b>地址</b> + 高级二维码（含LOGO） + <b>分享 HERE 链接（凭证）</b>。使用 <b>↩︎ 新建到场</b> 可再次打卡（即使从 iPhone 主屏幕打开）。",
+    name_placeholder: "姓名（可选）",
+    here_now: "我在这里",
+    waiting_card: "<b>正在获取定位…</b><div class='hint'>如有提示，请允许定位。</div>",
+    allow_location: "请允许定位权限",
+    confirmed: "✔ 已确认到场",
+    new_presence: "↩︎ 新建到场",
+    open_map: "打开地图",
+    apple_maps: "Apple 地图",
+    google_maps: "Google 地图",
+    qr_verify: "二维码 1 — 验证（文本）",
+    qr_proof: "二维码 2 — HERE 链接（凭证）",
+    qr_location: "二维码 3 — 位置",
+    actions: "操作",
+    share_proof: "分享 HERE 链接（凭证）",
+    copy_here: "复制 HERE 链接",
+    copy_text: "复制验证文本",
+    new_presence_btn: "新建到场",
+    copied: "已复制 ✅",
+    address_na: "地址不可用",
+    presence_text: "HERE — 已确认到场"
+  }
+};
+
+const SUPPORTED = Object.keys(I18N);
+const LANG_KEY = "here_lang";
+function normalizeLang(tag){
+  if(!tag) return "en";
+  const base = tag.toLowerCase().split("-")[0];
+  if(base === "zh") return "zh";
+  return SUPPORTED.includes(base) ? base : "en";
+}
+function detectLang(){
+  const saved = localStorage.getItem(LANG_KEY);
+  if(saved && SUPPORTED.includes(saved)) return saved;
+  const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+  for(const l of langs){
+    const base = normalizeLang(l);
+    if(SUPPORTED.includes(base)) return base;
+  }
+  return "en";
+}
+let LANG = detectLang();
+const T = (k) => (I18N[LANG] && I18N[LANG][k]) ? I18N[LANG][k] : (I18N.en[k] || k);
+function setLang(newLang){
+  LANG = normalizeLang(newLang);
+  localStorage.setItem(LANG_KEY, LANG);
+  location.reload();
+}
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg||"Copiato ✅";t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1400)}
+function genCode(){return Math.random().toString(36).substring(2,6).toUpperCase()+"-"+Math.random().toString(36).substring(2,6).toUpperCase()}
+function appleMapsLink(lat,lng){return `https://maps.apple.com/?ll=${lat},${lng}`}
+function googleMapsLink(lat,lng){return `https://www.google.com/maps?q=${lat},${lng}`}
+function qrUrl(data,size=360){return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`}
+
+async function reverseGeocode(lat,lng){
+  try{
+    const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
+    const r=await fetch(url,{headers:{"Accept":"application/json"}});
+    if(!r.ok) return null;
+    const j=await r.json();
+    return j.display_name || null;
+  }catch(e){return null}
+}
+
+function b64urlEncode(obj){const json=JSON.stringify(obj);const b64=btoa(unescape(encodeURIComponent(json)));return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64urlDecode(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4) str+='=';return JSON.parse(decodeURIComponent(escape(atob(str))));}
+
+async function copyText(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg||"Copiato ✅");}catch(e){prompt("Copia:",txt);}}
+
+function verifyText(p){
+  let t=`${T("presence_text")}
+${p.time}\nCodice: ${p.code}`;
+  if(p.name) t+=`\nNome: ${p.name}`;
+  if(p.address) t+=`\nIndirizzo: ${p.address}`;
+  t+=`\n${p.lat}, ${p.lng}`;
+  t+=`\nApple Maps: ${p.apple}`;
+  t+=`\nLink HERE (PROVA): ${p.proofLink}`;
+  return t;
+}
+
+function resetToNewPresence(){ location.href = location.origin + location.pathname; }
+
+function renderHome(){
+  document.getElementById("main").innerHTML = `
+    <input id="name" placeholder="${T('name_placeholder')}" />
+    <button onclick="go()">${T('here_now')}</button>
+  `;
+}
+
+function qrBlock(title, src, cap){
+  return `
+    <div class="qrbox">
+      <div class="qrtitle">${title}</div>
+      <div class="qrframe">
+        <img class="qrimg" alt="${title}" src="${src}">
+        <div class="qrlogo"><img alt="HERE" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSI5NiIgZmlsbD0iIzAwMDAwMCIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iMzA0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIgogICAgICAgIGZvbnQtc2l6ZT0iMTcwIgogICAgICAgIGZpbGw9IiNmZmZmZmYiCiAgICAgICAgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiCiAgICAgICAgZm9udC13ZWlnaHQ9IjcwMCI+SEVSRTwvdGV4dD4KPC9zdmc+"></div>
+      </div>
+      <div class="qrcap">${cap}</div>
+    </div>
+  `;
+}
+
+function renderProof(p){
+  const qVerify = qrUrl(p.vText, 360);
+  const qProof  = qrUrl(p.proofLink, 360);
+  const qPos    = qrUrl(p.apple, 360);
+
+  
+  const L_confirmed = T('confirmed');
+  const L_newPresence = T('new_presence');
+  const L_openMap = T('open_map');
+  const L_apple = T('apple_maps');
+  const L_google = T('google_maps');
+  const L_qrVerify = T('qr_verify');
+  const L_qrProof = T('qr_proof');
+  const L_qrLocation = T('qr_location');
+  const L_actions = T('actions');
+  const L_shareProof = T('share_proof');
+  const L_copyHere = T('copy_here');
+  const L_copyText = T('copy_text');
+  const L_newPresenceBtn = T('new_presence_btn');
+document.getElementById("main").innerHTML = `
+    <div class="card">
+      <div class="topbar">
+        <div><b>${L_confirmed}</b></div>
+        <div class="linkbtn" onclick="resetToNewPresence()">↩︎ ${L_newPresenceBtn}</div>
+      </div>
+
+      <div class="center">
+        <div>${p.time}</div>
+        <div class="code">${p.code}</div>
+        ${p.name ? `<div><b>${p.name}</b></div>` : ``}
+        ${p.address ? `<div class="pill">${p.address}</div>` : ``}
+        <div class="pill">${p.lat}, ${p.lng}</div>
+      </div>
+
+      <div class="posbox">
+        <b>${L_openMap}</b>
+        <div class="row2">
+          <a class="btn" href="${p.apple}" target="_blank"><button class="secondary" style="max-width:none">${L_apple}</button></a>
+          <a class="btn" href="${p.google}" target="_blank"><button class="secondary" style="max-width:none">${L_google}</button></a>
+        </div>
+      </div>
+
+      <div class="qrgrid">
+        ${qrBlock("${L_qrVerify}", qVerify, "Dati completi (testo + indirizzo).")}
+        ${qrBlock("${L_qrProof}", qProof, "Apre questa pagina PROVA su HERE.")}
+        ${qrBlock("${L_qrLocation}", qPos, "Apre Apple Maps alla posizione.")}
+        <div class="qrbox actions">
+          <div class="qrtitle">${L_actions}</div>
+          <button onclick="shareProof()">Condividi LINK HERE (PROVA)</button>
+          <button class="secondary" onclick="copyText(p.proofLink, T('copied'))">${L_copyHere}</button>
+          <button class="secondary" onclick="copyText(p.vText, T('copied'))">${L_copyText}</button>
+          <button class="secondary" onclick="resetToNewPresence()">${L_newPresenceBtn}</button>
+          <div class="qrcap">Suggerimento: se l’hai salvata su Home, usa “${L_newPresenceBtn}” per timbrare di nuovo.</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  window._proof = p;
+}
+
+async function shareProof(){
+  const p = window._proof;
+  if(!p) return;
+  const text = `HERE — Presenza confermata\n${p.time}\nCodice: ${p.code}${p.name?`\nNome: ${p.name}`:''}`;
+  try{
+    if(navigator.share){
+      await navigator.share({ title:"HERE", text, url: p.proofLink });
+      return;
+    }
+  }catch(e){}
+  await copyText(p.proofLink, "Link HERE copiato ✅");
+}
+
+async function go(){
+  const name = (document.getElementById("name").value || "").trim();
+  document.getElementById("main").innerHTML = `<div class="card center">${T('waiting_card')}</div>`;
+
+  navigator.geolocation.getCurrentPosition(async (pos)=>{
+    const lat = pos.coords.latitude.toFixed(6);
+    const lng = pos.coords.longitude.toFixed(6);
+    const time = new Date().toLocaleString();
+    const code = genCode();
+
+    const apple = appleMapsLink(lat,lng);
+    const google = googleMapsLink(lat,lng);
+
+    let address = await reverseGeocode(lat,lng);
+    if(!address) address = T("address_na");
+
+    const base = location.origin + location.pathname;
+    const payload = { time, code, name, lat, lng, address, apple, google };
+    const token = b64urlEncode(payload);
+    const proofLink = base + "?proof=" + token;
+
+    const full = { ...payload, proofLink };
+    const vText = verifyText(full);
+
+    renderProof({ ...full, vText });
+    copyText(proofLink, T('copied'));
+  }, ()=>{
+    alert(T("allow_location"));
+    renderHome();
+  }, { enableHighAccuracy:true, timeout:8000, maximumAge:0 });
+}
+
+// boot
+(function(){
+// apply language
+  document.title = T("title");
+  const hintEl = document.getElementById("hint");
+  if(hintEl) hintEl.innerHTML = T("hint");
+  const sel = document.getElementById("langSel");
+  if(sel){
+    sel.value = LANG;
+    sel.addEventListener("change", (e)=>setLang(e.target.value));
+  }
+const u = new URL(location.href);
+  const token = u.searchParams.get("proof");
+  if(token){
+    try{
+      const payload = b64urlDecode(token);
+      const proofLink = location.origin + location.pathname + "?proof=" + token;
+      const full = { ...payload, proofLink };
+      const vText = verifyText(full);
+      renderProof({ ...full, vText });
+      return;
+    }catch(e){}
+  }
+  renderHome();
+})();
+</script>
+  </div>
+</body>
+</html>
